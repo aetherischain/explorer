@@ -20,7 +20,9 @@ This repository is configured for the **Aetheris (AETH)** hybrid PoW/PoS chain u
 - Difficulty display: hybrid PoW/PoS
 - Money supply: `gettxoutsetinfo`
 - Public API: disabled
-- Markets: disabled
+- Market data: Qutrade `AETH/USDT` (`AVERAGE` mode)
+- Header Price panel: enabled at display order 2, showing the default pair in USDT
+- Other exchanges: disabled
 - Social links: disabled
 
 Create the live configuration without adding credentials to Git:
@@ -30,7 +32,7 @@ cp settings.json.template settings.json
 chmod 600 settings.json
 ```
 
-Replace only the placeholder values in `settings.json`. Configure the daemon with loopback RPC binding and no external `rpcallowip` entries:
+Replace only the placeholder values in `settings.json`. Match the checked-in market settings there as well (`markets_page.enabled`, Qutrade `AETH/USDT`, `market_price: "AVERAGE"`, the default exchange/pair, and `shared_pages.page_header.panels.price_panel` enabled at display order 2); `settings.json` is ignored and is not changed by repository updates. Configure the daemon with loopback RPC binding and no external `rpcallowip` entries:
 
 ```
 rpcbind=127.0.0.1
@@ -48,8 +50,14 @@ Do not run an in-place upgrade of an existing explorer MongoDB. Existing databas
 2. Create a new MongoDB database and dedicated MongoDB role for this explorer.
 3. Copy `settings.json.template` to the ignored `settings.json` and set its database, loopback RPC host, RPC port, and credentials.
 4. Install dependencies with `npm install --only=prod`.
-5. Run `npm run sync-blocks`, `npm run sync-peers`, and `npm run sync-masternodes` against a synchronized Aetheris daemon.
+5. Run `npm run sync-blocks`, `npm run sync-peers`, `npm run sync-masternodes`, and `npm run sync-markets` against a synchronized Aetheris daemon. The market sync refreshes the Qutrade quote used by the header Price panel.
 6. Start the explorer with `npm start`.
+
+To refresh Qutrade market data every five minutes after the initial sync, add this cron entry (replace the path with the server's explorer directory):
+
+```
+*/5 * * * * cd /path/to/explorer && npm run sync-markets > /dev/null 2>&1
+```
 
 Back up and retain any legacy database separately. Import or reuse it only after schema compatibility is verified in a disposable database. The Aetheris RPC source confirms `getinfo`, `getblockchaininfo`, `getstakinginfo`, and `gettxoutsetinfo`; no Aetheris `getmoneysupply` RPC was found in the current source, so `TXOUTSET` is the configured supply source.
 
